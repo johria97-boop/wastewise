@@ -7,6 +7,7 @@ import {
   loginWithSupabase,
   logoutUser,
   saveToken,
+  signInWithGoogle,
   signUpWithSupabase,
 } from "@/services/authService";
 
@@ -39,6 +40,7 @@ type AuthContextValue = {
   ready: boolean;
   login: (role: Role, email?: string, password?: string) => Promise<SessionUser>;
   signUp: (role: Role, email: string, password: string) => Promise<SessionUser>;
+  googleSignIn: (role: Role) => Promise<void>;
   logout: () => void;
 };
 
@@ -47,6 +49,7 @@ const AuthContext = createContext<AuthContextValue>({
   ready: false,
   login: async () => ({ id: null, name: "", email: "", role: "citizen", demo: true }),
   signUp: async () => ({ id: null, name: "", email: "", role: "citizen", demo: true }),
+  googleSignIn: async () => {},
   logout: () => {},
 });
 
@@ -152,6 +155,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.user;
   }, []);
 
+  const googleSignIn = useCallback(async (role: Role) => {
+    await signInWithGoogle(role);
+  }, []);
+
   const logout = useCallback(() => {
     setUser(null);
     window.localStorage.removeItem(STORAGE_KEY);
@@ -162,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.localStorage.removeItem("wastewise.token");
   }, []);
 
-  return <AuthContext.Provider value={{ user, ready, login, signUp, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, login, signUp, googleSignIn, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

@@ -67,10 +67,8 @@ export const authController = {
           return;
         }
 
-        if (!passwordHash) {
-          res.status(401).json({ error: "No password hash configured for this account" });
-          return;
-        }
+        // Seeded demo accounts intentionally have no password hash; let them
+        // fall through to the demo credential check below.
       }
     }
 

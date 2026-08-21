@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Brain,
@@ -7,6 +7,7 @@ import {
   Camera,
   Cpu,
   Database,
+  Chrome,
   Radio,
   Route as RouteIcon,
   Server,
@@ -67,13 +68,25 @@ const tech = [
   { group: "Visualization", items: ["Recharts", "City Map"], icon: RouteIcon },
 ];
 
+const selfServiceRoles: Role[] = ["citizen", "fleet"];
+
 function LoginPage() {
-  const { login, signUp } = useAuth();
+  const { user, ready, login, signUp, googleSignIn } = useAuth();
   const navigate = useNavigate();
   const [role, setRole] = useState<Role>("authority");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showSignUp, setShowSignUp] = useState(false);
+  const [signUpRole, setSignUpRole] = useState<Role>("citizen");
+  const [signUpEmail, setSignUpEmail] = useState("");
+  const [signUpPassword, setSignUpPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (ready && user) {
+      navigate({ to: "/app/overview" });
+    }
+  }, [navigate, ready, user]);
 
   const go = async (selected: Role, mail?: string, pass?: string) => {
     const user = await login(selected, mail, pass);
@@ -105,18 +118,18 @@ function LoginPage() {
   };
 
   const onSignUp = async () => {
-    if (!email.trim() || !password.trim()) {
+    if (!signUpEmail.trim() || !signUpPassword.trim()) {
       toast.error("Enter your email and password first.");
       return;
     }
-    if (!isEmailAllowedForRole(role, email)) {
-      toast.error("Email not allowed for selected role", { description: roleRestrictionMessage(role) });
+    if (!isEmailAllowedForRole(signUpRole, signUpEmail)) {
+      toast.error("Email not allowed for selected role", { description: roleRestrictionMessage(signUpRole) });
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const user = await signUp(role, email, password);
+      const user = await signUp(signUpRole, signUpEmail, signUpPassword);
       toast.success(`Account ready for ${user.name}`, {
         description: "If email confirmation is enabled, confirm your inbox before logging in.",
       });
@@ -128,6 +141,23 @@ function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const onGoogleSignIn = async (selectedRole: Role) => {
+    setIsSubmitting(true);
+    try {
+      await googleSignIn(selectedRole);
+    } catch (err) {
+      setIsSubmitting(false);
+      toast.error("Google sign in failed", {
+        description: err instanceof Error ? err.message : "Check Supabase Google provider settings.",
+      });
+    }
+  };
+
+  const openSignUp = () => {
+    setSignUpRole(selfServiceRoles.includes(role) ? role : "citizen");
+    setShowSignUp(true);
   };
 
   return (
@@ -314,10 +344,100 @@ function LoginPage() {
 
             <p className="mt-4 text-center text-xs text-muted-foreground">
               Don't have an account?{" "}
-              <button type="button" onClick={() => void onSignUp()} className="font-semibold text-cyan hover:underline">
+              <button type="button" onClick={openSignUp} className="font-semibold text-cyan hover:underline">
                 Create Account
               </button>
             </p>
+
+            {showSignUp ? (
+              <div className="mt-4 rounded-2xl border border-border bg-surface-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-base font-bold">Create account</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Self-service signup is available for citizens and fleet operators.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSignUp(false)}
+                    className="rounded-lg border border-border px-2.5 py-1 text-xs hover:border-cyan/50"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {selfServiceRoles.map((item) => {
+                    const active = signUpRole === item;
+                    const Icon = item === "citizen" ? User : Truck;
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setSignUpRole(item)}
+                        aria-pressed={active}
+                        className={cn(
+                          "inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide transition-colors",
+                          active ? "border-cyan/60 bg-cyan/10 text-cyan" : "border-border bg-background hover:border-cyan/50",
+                        )}
+                      >
+                        <Icon className="size-3.5" />
+                        {item === "citizen" ? "Citizen" : "Fleet"}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <label htmlFor="signup-email" className="label-eyebrow">
+                      Email
+                    </label>
+                    <input
+                      id="signup-email"
+                      value={signUpEmail}
+                      onChange={(e) => setSignUpEmail(e.target.value)}
+                      placeholder="you@gmail.com"
+                      className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-cyan/60"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="signup-password" className="label-eyebrow">
+                      Password
+                    </label>
+                    <input
+                      id="signup-password"
+                      type="password"
+                      value={signUpPassword}
+                      onChange={(e) => setSignUpPassword(e.target.value)}
+                      placeholder="Create a password"
+                      className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-cyan/60"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void onSignUp()}
+                    disabled={isSubmitting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                  >
+                    {isSubmitting ? "Please wait..." : "Create with email"}
+                    <ArrowRight className="size-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void onGoogleSignIn(signUpRole)}
+                    disabled={isSubmitting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3 text-sm font-semibold transition-colors hover:border-cyan/50"
+                  >
+                    <Chrome className="size-4" />
+                    Continue with Google
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

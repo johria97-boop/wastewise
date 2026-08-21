@@ -12,6 +12,12 @@ function csv(value: string): string[] {
 
 const authorityEmails = csv(env.AUTHORITY_SIGNUP_EMAILS);
 const adminEmails = csv(env.ADMIN_SIGNUP_EMAILS);
+const demoEmailsByRole: Record<UserRole, string> = {
+  citizen: "citizen@wastewise.city",
+  authority: "authority@wastewise.city",
+  fleet: "fleet@wastewise.city",
+  admin: "admin@wastewise.city",
+};
 
 export function isUserRole(value: unknown): value is UserRole {
   return typeof value === "string" && ROLE_VALUES.has(value as UserRole);
@@ -20,6 +26,7 @@ export function isUserRole(value: unknown): value is UserRole {
 export function isEmailAllowedForRole(role: UserRole, email: string): boolean {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return false;
+  if (normalized === demoEmailsByRole[role]) return true;
 
   if (role === "authority") return authorityEmails.includes(normalized);
   if (role === "admin") return adminEmails.includes(normalized);

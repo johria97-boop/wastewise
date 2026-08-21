@@ -9,6 +9,12 @@ function csvEnv(key: string): string[] {
 
 export const AUTHORITY_SIGNUP_EMAILS = csvEnv("VITE_AUTHORITY_SIGNUP_EMAILS");
 export const ADMIN_SIGNUP_EMAILS = csvEnv("VITE_ADMIN_SIGNUP_EMAILS");
+const DEMO_EMAILS_BY_ROLE: Record<Role, string> = {
+  citizen: "citizen@wastewise.city",
+  authority: "authority@wastewise.city",
+  fleet: "fleet@wastewise.city",
+  admin: "admin@wastewise.city",
+};
 
 export function isGmail(email: string): boolean {
   return email.trim().toLowerCase().endsWith("@gmail.com");
@@ -17,6 +23,7 @@ export function isGmail(email: string): boolean {
 export function isEmailAllowedForRole(role: Role, email: string): boolean {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return false;
+  if (normalized === DEMO_EMAILS_BY_ROLE[role]) return true;
 
   if (role === "authority") {
     return AUTHORITY_SIGNUP_EMAILS.includes(normalized);

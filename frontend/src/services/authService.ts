@@ -3,6 +3,7 @@
  */
 import { API_BASE } from "./api";
 import type { Role, SessionUser } from "@/lib/auth";
+import { isEmailAllowedForRole } from "@/lib/auth-policy";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export interface LoginPayload {
@@ -27,6 +28,7 @@ export const DEMO_CREDENTIALS: Record<Role, { email: string; password: string }>
 };
 
 const API_KEY = (import.meta.env["VITE_API_KEY"] as string | undefined) ?? "wastewise-demo-key";
+const PENDING_OAUTH_ROLE_KEY = "wastewise.pendingOAuthRole";
 
 function userFromSupabaseAuth(authUser: {
   id: string;
@@ -59,7 +61,7 @@ export async function loginWithSupabase(payload: LoginPayload): Promise<LoginRes
     password: payload.password,
   });
 
-  if (error || !data.session?.access_token || !data.user) return null;
+  if (error || !data.session?.access_token || !data.user) return loginUser(payload);
 
   const response = {
     token: data.session.access_token,
@@ -67,6 +69,30 @@ export async function loginWithSupabase(payload: LoginPayload): Promise<LoginRes
   };
 
   return (await getCurrentUser(response.token, response.user)) ?? response;
+}
+
+export async function signInWithGoogle(role: Role): Promise<void> {
+  if (!supabase || !isSupabaseConfigured) {
+    throw new Error("Supabase is not configured.");
+  }
+
+  window.localStorage.setItem(PENDING_OAUTH_ROLE_KEY, role);
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}login`,
+      queryParams: {
+        access_type: "offline",
+        prompt: "consent",
+      },
+    },
+  });
+
+  if (error) {
+    window.localStorage.removeItem(PENDING_OAUTH_ROLE_KEY);
+    throw error;
+  }
 }
 
 export async function signUpWithSupabase(payload: LoginPayload): Promise<LoginResponse | null> {
@@ -101,7 +127,29 @@ export async function getSupabaseSession(): Promise<LoginResponse | null> {
   if (!data.session?.access_token || !data.session.user) return null;
 
   const metadata = data.session.user.user_metadata ?? {};
-  const role = typeof metadata["role"] === "string" ? (metadata["role"] as Role) : "citizen";
+  const pendingRole = window.localStorage.getItem(PENDING_OAUTH_ROLE_KEY) as Role | null;
+  const metadataRole = typeof metadata["role"] === "string" ? (metadata["role"] as Role) : undefined;
+  const role =
+    pendingRole && isEmailAllowedForRole(pendingRole, data.session.user.email ?? "")
+      ? pendingRole
+      : metadataRole ?? "citizen";
+
+  if (pendingRole) {
+    window.localStorage.removeItem(PENDING_OAUTH_ROLE_KEY);
+    if (role === pendingRole && metadataRole !== role) {
+      await supabase.auth.updateUser({
+        data: {
+          role,
+          name:
+            typeof metadata["name"] === "string"
+              ? metadata["name"]
+              : typeof metadata["full_name"] === "string"
+                ? metadata["full_name"]
+                : data.session.user.email?.split("@")[0] ?? "WasteWise User",
+        },
+      });
+    }
+  }
 
   const response = {
     token: data.session.access_token,
