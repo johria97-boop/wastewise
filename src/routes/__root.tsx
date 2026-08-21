@@ -9,10 +9,11 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { saveToken } from "@/services/authService";
+import { API_BASE } from "@/services/api";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { ThemeProvider } from "@/lib/theme";
 import { AuthProvider } from "@/lib/auth";
 
 function NotFoundComponent() {
@@ -84,11 +85,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "WasteWise connects smart bins, AI prediction, GSM alerts and optimized collection into one smart-city waste platform.",
+          "WasteWise is an AI-powered smart waste management ecosystem connecting smart bins, predictive analytics, GSM alerts, fleet optimization and citizen participation.",
       },
       { name: "author", content: "WasteWise" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#f8fafc" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -98,7 +100,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon", sizes: "any" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -109,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -121,18 +126,75 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function OAuthCallbackHandler() {
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("oauth_token");
+      if (!token) return;
+
+      // Persist token
+      saveToken(token);
+
+      // Attempt to fetch user info from backend
+      const apiKey = (import.meta.env["VITE_API_KEY"] as string | undefined) ?? "wastewise-demo-key";
+
+      fetch(`${API_BASE}/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-API-Key": apiKey,
+        },
+      })
+        .then((r) => {
+          if (!r.ok) throw new Error(`/auth/me ${r.status}`);
+          return r.json();
+        })
+        .then((data) => {
+          const user = data?.user;
+          if (!user) throw new Error("No user from /auth/me");
+
+          const session = {
+            id: user.id ?? null,
+            name: user.name ?? "",
+            email: user.email ?? "",
+            role: user.role ?? "citizen",
+            demo: Boolean(user.demo) || false,
+          };
+
+          // Save session for AuthProvider to pick up on reload
+          window.localStorage.setItem("wastewise.session", JSON.stringify(session));
+
+          // Remove oauth_token from URL and navigate into app
+          const url = new URL(window.location.href);
+          url.searchParams.delete("oauth_token");
+          window.location.replace(url.pathname + url.search + "/app/overview");
+        })
+        .catch((err) => {
+          console.error("OAuth finalize failed:", err);
+          // Still redirect to app so token can be used if desired
+          const url = new URL(window.location.href);
+          url.searchParams.delete("oauth_token");
+          window.location.replace(url.pathname + url.search + "/app/overview");
+        });
+    } catch (err) {
+      // ignore
+    }
+  }, []);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster position="top-right" />
-        </AuthProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        {/* OAuth callback handler: captures oauth_token returned from backend and finalizes login. */}
+        <OAuthCallbackHandler />
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster position="top-right" />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

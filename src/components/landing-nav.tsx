@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "./brand";
-import { ThemeToggle } from "./theme-toggle";
 
 const links = [
   { href: "#home", label: "Home" },
@@ -32,7 +31,6 @@ export function LandingNav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
           <Link
             to="/login"
             className="hidden rounded-xl border border-border px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-cyan/50 sm:inline-flex"

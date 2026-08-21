@@ -19,7 +19,6 @@ import {
 import { toast } from "sonner";
 import { Eyebrow, Logo, Panel } from "@/components/brand";
 import { FlowChain } from "@/components/flow";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth, type Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +98,6 @@ function LoginPage() {
       <div className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
         <Logo />
         <div className="flex items-center gap-2">
-          <ThemeToggle />
           <Link to="/" className="rounded-xl border border-border px-3.5 py-1.5 text-sm hover:border-cyan/50">
             Back to site
           </Link>
@@ -274,7 +272,7 @@ function LoginPage() {
 
             <p className="mt-4 text-center text-xs text-muted-foreground">
               Don't have an account?{" "}
-              <button onClick={() => go(role)} className="font-semibold text-cyan hover:underline">
+              <button onClick={() => { window.location.href = `/api/auth/google?role=${role}` }} className="font-semibold text-cyan hover:underline">
                 Create Account
               </button>
             </p>

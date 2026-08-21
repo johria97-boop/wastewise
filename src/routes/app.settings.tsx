@@ -1,9 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LogOut, Moon, Radio, Sun } from "lucide-react";
+import { LogOut, Radio, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { DemoTag, PageHeading, Panel, PanelHeading } from "@/components/brand";
 import { ROLE_LABEL, useAuth } from "@/lib/auth";
-import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/settings")({
@@ -19,7 +18,6 @@ export const Route = createFileRoute("/app/settings")({
 
 function SettingsPage() {
   const { user, logout } = useAuth();
-  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
 
   return (
@@ -64,27 +62,17 @@ function SettingsPage() {
         </Panel>
 
         <Panel>
-          <PanelHeading title="Appearance" subtitle="Theme preference is remembered on this device" />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                { key: "dark" as const, icon: Moon, title: "Dark futuristic", note: "Smart City Command Center" },
-                { key: "light" as const, icon: Sun, title: "Light futuristic", note: "Operations Platform" },
-              ]
-            ).map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setTheme(t.key)}
-                className={cn(
-                  "rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5",
-                  theme === t.key ? "border-cyan/60 bg-cyan/5 glow-ring" : "border-border bg-surface-2",
-                )}
-              >
-                <t.icon className={cn("size-4", theme === t.key ? "text-cyan" : "text-muted-foreground")} />
-                <p className="mt-2 text-sm font-semibold">{t.title}</p>
-                <p className="text-[11px] text-muted-foreground">{t.note}</p>
-              </button>
-            ))}
+          <PanelHeading title="Appearance" subtitle="Current theme is fixed to light mode for the entire workspace" />
+          <div className="rounded-2xl border border-border bg-surface-2 p-4">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-cyan/10 text-cyan">
+                <Sun className="size-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">Light mode is enabled</p>
+                <p className="text-[11px] text-muted-foreground">Permanent theme for this application.</p>
+              </div>
+            </div>
           </div>
         </Panel>
 

@@ -20,7 +20,6 @@ import { useState, type ComponentType, type ReactNode } from "react";
 import { ROLE_LABEL, useAuth, type Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Logo, StatusDot } from "./brand";
-import { ThemeToggle } from "./theme-toggle";
 import { LoadingState } from "./states";
 
 type NavItem = {
@@ -188,7 +187,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <Bell className="size-4" />
                 <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-critical" />
               </Link>
-              <ThemeToggle />
               <span className="hidden items-center gap-2 rounded-xl border border-border bg-surface-2 px-2.5 py-1.5 sm:flex">
                 <span className="grid size-6 place-items-center rounded-lg bg-cyan/15 text-[10px] font-bold text-cyan">
                   {user.name.slice(0, 2).toUpperCase()}
