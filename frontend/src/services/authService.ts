@@ -30,6 +30,13 @@ export const DEMO_CREDENTIALS: Record<Role, { email: string; password: string }>
 const API_KEY = (import.meta.env["VITE_API_KEY"] as string | undefined) ?? "wastewise-demo-key";
 const PENDING_OAUTH_ROLE_KEY = "wastewise.pendingOAuthRole";
 
+function getOAuthRedirectUrl() {
+  const configured = (import.meta.env["VITE_AUTH_REDIRECT_URL"] as string | undefined)?.trim();
+  if (configured) return configured;
+
+  return new URL("login", `${window.location.origin}${import.meta.env.BASE_URL}`).toString();
+}
+
 function userFromSupabaseAuth(authUser: {
   id: string;
   email?: string;
@@ -81,7 +88,7 @@ export async function signInWithGoogle(role: Role): Promise<void> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}login`,
+      redirectTo: getOAuthRedirectUrl(),
       queryParams: {
         access_type: "offline",
         prompt: "consent",
