@@ -1,0 +1,21 @@
+{
+  "name": "WasteWise — AI Smart Waste Management",
+  "short_name": "WasteWise",
+  "description": "WasteWise is an AI-powered smart waste management ecosystem connecting smart bins, predictive analytics, GSM alerts, fleet optimization and citizen participation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
